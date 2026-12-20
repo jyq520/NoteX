@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## 3.9.1 (2026-12-21)
+- Full self-drawn UI (UpdateLayeredWindow 32-bit DIB): background alpha=2 (nearly invisible, still clickable), content alpha=255.
+- Transparent background; optional 深色 mode (checkbox) fills dark background incl. text area.
+- Self-drawn title bar (drag to move, × close), border, owner-drawn buttons, checkboxes, combos, edits.
+- Rich text via hidden RichEdit + EM_FORMATRANGE; selection highlight (blue), caret blink.
+- B / I / U buttons to toggle bold/italic/underline on selection.
+- Removed 透明 slider. Resize by dragging bottom-right corner.
+- Hotkey: default ALT+N, keeps Nexus binding (no Deregister on unload), re-reads InputBinds.json every second, global hotkey via RegisterHotKey.
+- Chinese addon description.
+
+
 ## 2.6.0 (2026-12-21)
 - The window no longer auto-hides when you switch to another app: it stays open until the X button or the toggle hotkey.
 - 置顶 unchecked: while GW2 is the foreground app the window is kept above the game; when another app comes to the front the window simply drops topmost (stays open, gets covered normally) and returns above the game when you come back.
@@ -67,3 +78,4 @@
 
 ## 1.0.0 (2026-12-20)
 - First release: floating notepad, autosave, send with prefix, copy/clear, reminder, opacity, topmost, font size, ALT+N toggle.
+
