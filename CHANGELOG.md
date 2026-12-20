@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## 2.5.5 (2026-12-21)
+- Fix flickering: the 500ms visibility timer no longer calls SetWindowPos(HWND_TOPMOST) when the window is already topmost.
+
 ## 2.5.4 (2026-12-21)
 - 置顶 checkbox is functional again: checked = window stays above ALL windows; unchecked = window only shows while GW2 is the foreground app (still above the game), closes with X / hotkey.
 

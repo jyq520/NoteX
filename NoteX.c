@@ -351,8 +351,10 @@ static void apply_alpha(void) {
     SetLayeredWindowAttributes(g_wnd, 0, (BYTE)(S.alpha * 255 / 100), LWA_ALPHA);
 }
 static void apply_topmost(void) {
-    /* always keep NoteX above the game until the user closes it */
-    SetWindowPos(g_wnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    /* keep NoteX above the game; skip if already topmost to avoid flicker */
+    if (!g_wnd) return;
+    if (!(GetWindowLongPtrW(g_wnd, GWL_EXSTYLE) & 0x00000008L) /*WS_EX_TOPMOST*/)
+        SetWindowPos(g_wnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 static void make_fonts(void) {
     if (g_font) DeleteObject(g_font);
@@ -1050,7 +1052,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 4; g_def.Version.Revision = 0;
+    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 5; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX - in-game notepad with channel-selectable chat send, selection-only font/color, opacity, reminder (SAPI voice + big center text).";
     g_def.Load = AddonLoad;
