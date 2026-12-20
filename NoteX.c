@@ -157,8 +157,10 @@ static HANDLE g_uiThread = 0;
 static DWORD g_uiTid = 0;
 #define WM_NOTEX_TOGGLE (WM_APP + 1)
 #define WM_NOTEX_QUIT   (WM_APP + 2)
+static int g_wanted = 0; /* user intent: notepad open */
 static void toggle_window(void);
 static void layout(void);
+static void apply_note_visibility(void);
 static void add_combo_item(HWND cb, const wchar_t* t);
 
 /* ---------- UTF-8 file helpers ---------- */
@@ -821,6 +823,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         } else if (wParam == 2) {
             KillTimer(hWnd, 2);
             if (g_dirty) save_notes();
+        } else if (wParam == 3) {
+            apply_note_visibility();
         }
         return 0;
     case WM_COMMAND: {
@@ -879,6 +883,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
     }
     case WM_CLOSE:
         save_notes(); save_settings();
+        g_wanted = 0;
         ShowWindow(hWnd, SW_HIDE);
         return 0;
     case WM_DESTROY:
@@ -893,10 +898,24 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 }
 
 /* ---------- toggle ---------- */
+static void apply_note_visibility(void) {
+    DWORD pid = 0;
+    HWND fg;
+    if (!g_wnd) return;
+    fg = GetForegroundWindow();
+    if (fg) GetWindowThreadProcessId(fg, &pid);
+    if (g_wanted && pid == GetCurrentProcessId()) {
+        if (!IsWindowVisible(g_wnd)) ShowWindow(g_wnd, SW_SHOW);
+        apply_topmost();
+    } else if (IsWindowVisible(g_wnd)) {
+        ShowWindow(g_wnd, SW_HIDE);
+    }
+}
 static void toggle_window(void) {
     if (!g_wnd) return;
-    if (IsWindowVisible(g_wnd)) { ShowWindow(g_wnd, SW_HIDE); }
-    else { ShowWindow(g_wnd, SW_SHOW); SetForegroundWindow(g_wnd); }
+    g_wanted = !g_wanted;
+    if (g_wanted) { SetForegroundWindow(g_wnd); }
+    apply_note_visibility();
 }
 static void keybind_handler(const char* aIdentifier, bool aIsRelease) {
     if (g_api && g_api->Log) g_api->Log(LOGL_INFO, "NoteX", aIsRelease ? "key up" : "key down");
@@ -1013,6 +1032,7 @@ static void create_window(void) {
     apply_alpha();
     apply_topmost();
     SetTimer(g_wnd, 1, 1000, 0);
+    SetTimer(g_wnd, 3, 500, 0);
     g_lastRemind = GetTickCount64();
 }
 
@@ -1030,7 +1050,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 2; g_def.Version.Revision = 0;
+    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 3; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX - in-game notepad with channel-selectable chat send, selection-only font/color, opacity, reminder (SAPI voice + big center text).";
     g_def.Load = AddonLoad;

@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## 2.5.3 (2026-12-21)
+- Window is now only shown while Guild Wars 2 is the foreground process: it stays above the game, but hides when you switch to another app (Chrome etc.) and reappears when you come back to the game.
+
 ## 2.5.2 (2026-12-21)
 - Window is now ALWAYS on top (clicking into the game no longer hides it); the 置顶 checkbox is forced on.
 
