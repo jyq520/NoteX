@@ -245,7 +245,6 @@ static void load_settings(void) {
     if (S.voice_rate < -10) S.voice_rate = -10; if (S.voice_rate > 10) S.voice_rate = 10;
     if (S.w < 590) S.w = 590; if (S.h < 300) S.h = 300;
     if (S.x < -50) S.x = 0; if (S.y < -50) S.y = 0;
-    S.topmost = 1;
     if (!S.fontname[0]) wcscpy(S.fontname, L"Microsoft YaHei UI");
     /* migrate old english/space channel values -> CN channel names */
     {
@@ -873,8 +872,9 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
             if (!g_suppress) {
                 int wasoff = !S.remind_on;
                 pull_ui_into_settings();
-                if (id == IDC_TOPMOST) { S.topmost = 1; SendMessageW(g_topmost, BM_SETCHECK, BST_CHECKED, 0); }
-                apply_topmost(); save_settings();
+                if (id == IDC_TOPMOST) apply_note_visibility();
+                else apply_topmost();
+                save_settings();
                 if (id == IDC_RON && wasoff && S.remind_on) g_lastRemind = GetTickCount64();
             }
             return 0;
@@ -904,7 +904,7 @@ static void apply_note_visibility(void) {
     if (!g_wnd) return;
     fg = GetForegroundWindow();
     if (fg) GetWindowThreadProcessId(fg, &pid);
-    if (g_wanted && pid == GetCurrentProcessId()) {
+    if (g_wanted && (S.topmost || pid == GetCurrentProcessId())) {
         if (!IsWindowVisible(g_wnd)) ShowWindow(g_wnd, SW_SHOW);
         apply_topmost();
     } else if (IsWindowVisible(g_wnd)) {
@@ -1050,7 +1050,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 3; g_def.Version.Revision = 0;
+    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 4; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX - in-game notepad with channel-selectable chat send, selection-only font/color, opacity, reminder (SAPI voice + big center text).";
     g_def.Load = AddonLoad;

@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## 2.5.4 (2026-12-21)
+- 置顶 checkbox is functional again: checked = window stays above ALL windows; unchecked = window only shows while GW2 is the foreground app (still above the game), closes with X / hotkey.
+
 ## 2.5.3 (2026-12-21)
 - Window is now only shown while Guild Wars 2 is the foreground process: it stays above the game, but hides when you switch to another app (Chrome etc.) and reappears when you come back to the game.
 
