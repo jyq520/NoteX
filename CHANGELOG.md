@@ -1,0 +1,49 @@
+﻿# Changelog
+
+## 2.5.1 (2026-12-21)
+- Fix: default text color no longer follows the last picked selection color (was making ALL text red after restart).
+- New setting 提醒字号 (reminder font size in px, 20-300, default 96).
+
+## 2.5.0 (2026-12-21)
+- RichEdit: right-click context menu restored (剪切 / 复制 / 粘贴 / 全选 / 清空) via subclassed WndProc.
+- (2.4.3) Removed Nexus GUI_SendAlert call that produced garbled small CJK text.
+
+## 2.4.3 (2026-12-21)
+- Reminder: no longer calls Nexus GUI_SendAlert (Nexus alert font lacks CJK glyphs -> garbled small text above the big text). Big centered text + SAPI voice + sound only.
+
+## 2.4.2 (2026-12-21)
+- Fix partial/garbled send when text has multiple lines: normalize CRLF -> CR so indices match RichEdit cp positions (EM_EXGETSEL).
+- Reminder overlay: transparent background (LWA_COLORKEY + non-antialiased font) - no more big black box, only the big yellow text.
+
+## 2.4.1 (2026-12-21)
+- Auto-pick a Chinese SAPI voice (Huihui/Chinese/中文) when the user leaves 音色 on 系统默认.
+- Voice list is enumerated from the user's own registry (portable, no bundled assets).
+
+## 2.4.0 (2026-12-21)
+- 提醒: big center-screen text overlay (8s) + in-process SAPI voice (ISpVoice via COM), no more PowerShell spawn (security software blocked hidden PowerShell).
+- Voice settings: on/off, volume (0-100, default 55), rate (-10..10), voice picker (default / David / Zira / Huihui).
+- Removed EM_STREAMOUT/EM_STREAMIN RTF streams (CFG blocked the callback -> 0xC0000409 crash). Notes persist as plain UTF-8 text; rich formatting is session-only.
+- SendInput now fills wScan (MapVirtualKey) for Enter/Ctrl/V.
+
+## 2.2.0 (2026-12-20)
+- 字体/字号/颜色 now apply ONLY to the selected text (RichEdit 4.1, CHARFORMAT per selection); saved as notes.rtf.
+- Send: slower SendInput timing (90ms holds, Ctrl+V pressed in separate steps) + Nexus log lines 'send: ...' for debugging.
+- Reminder: GUI_SendAlert now receives UTF-8 text (was passing wide string), plays Windows Notify.wav (winmm PlaySoundW) + beep; countdown resets when enabling the checkbox.
+
+## 2.1.0 (2026-12-20)
+- 保存 button: flush notes/settings to disk AND write a timestamped backup to addons/NoteX/backup/notes_YYYYMMDD_HHMMSS.txt.
+- Channel list now uses the CN client commands: /公会 /公会1..6 /说 /地图 /队伍 /团队 /战队 /私聊.
+- Send now auto-sends: Enter (open chat) -> Ctrl+V paste (clipboard) -> Enter.
+- Fixed 颜色 button (CHOOSECOLORW struct must be the 72-byte layout; 88-byte made ChooseColor fail).
+- Old settings prefix (/s, /m...) auto-migrated to CN channel names.
+
+## 2.0.0 (2026-12-20)
+- UI overhaul to a "游戏记事本" style: 保存 / 设置 / 发公屏 toolbar.
+- Channel picker (editable combo): /s 说话 /m 地图 /p 队伍 /g 公会 /d 团队 /w 密语, or type any custom prefix.
+- Font family combo, font size, text color picker (颜色), window opacity (透明).
+- Send: selects text in the editor -> sends ONLY the selected lines; no selection -> sends everything (newlines become spaces).
+- Labels for every field; settings panel can be collapsed with 设置.
+- Fix: window now lives on its own message-pumping thread, keybind handler posts a message (fixes hotkey not working).
+
+## 1.0.0 (2026-12-20)
+- First release: floating notepad, autosave, send with prefix, copy/clear, reminder, opacity, topmost, font size, ALT+N toggle.
