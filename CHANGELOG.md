@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## 2.5.2 (2026-12-21)
+- Window is now ALWAYS on top (clicking into the game no longer hides it); the 置顶 checkbox is forced on.
+
 ## 2.5.1 (2026-12-21)
 - Fix: default text color no longer follows the last picked selection color (was making ALL text red after restart).
 - New setting 提醒字号 (reminder font size in px, 20-300, default 96).
