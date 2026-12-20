@@ -347,6 +347,11 @@ static void save_backup(void) {
 /* ---------- helpers ---------- */
 static void apply_alpha(void) {
     LONG_PTR ex = GetWindowLongPtrW(g_wnd, GWL_EXSTYLE);
+    if (S.alpha >= 100) {
+        /* opaque: drop WS_EX_LAYERED (less flicker over the game) */
+        if (ex & WS_EX_LAYERED) SetWindowLongPtrW(g_wnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        return;
+    }
     if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(g_wnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
     SetLayeredWindowAttributes(g_wnd, 0, (BYTE)(S.alpha * 255 / 100), LWA_ALPHA);
 }
@@ -1052,7 +1057,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 5; g_def.Version.Revision = 0;
+    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 6; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX - in-game notepad with channel-selectable chat send, selection-only font/color, opacity, reminder (SAPI voice + big center text).";
     g_def.Load = AddonLoad;

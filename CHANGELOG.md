@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## 2.5.6 (2026-12-21)
+- Flicker: when opacity is 100, WS_EX_LAYERED is removed (no layered blending over the game).
+
 ## 2.5.5 (2026-12-21)
 - Fix flickering: the 500ms visibility timer no longer calls SetWindowPos(HWND_TOPMOST) when the window is already topmost.
 
