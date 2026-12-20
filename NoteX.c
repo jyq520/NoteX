@@ -345,8 +345,12 @@ static void save_backup(void) {
 }
 
 /* ---------- helpers ---------- */
+static int g_alphaApplied = -1;
 static void apply_alpha(void) {
-    LONG_PTR ex = GetWindowLongPtrW(g_wnd, GWL_EXSTYLE);
+    LONG_PTR ex;
+    if (g_alphaApplied == S.alpha) return;
+    g_alphaApplied = S.alpha;
+    ex = GetWindowLongPtrW(g_wnd, GWL_EXSTYLE);
     if (S.alpha >= 100) {
         /* opaque: drop WS_EX_LAYERED (less flicker over the game) */
         if (ex & WS_EX_LAYERED) SetWindowLongPtrW(g_wnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
@@ -799,6 +803,7 @@ static void show_reminder_overlay(const wchar_t* text, int seconds) {
 /* ---------- window proc ---------- */
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
+    case WM_ERASEBKGND: return 1;
     case WM_NOTEX_TOGGLE: toggle_window(); return 0;
     case WM_NOTEX_QUIT: save_notes(); save_settings(); DestroyWindow(hWnd); return 0;
     case WM_SIZE:
@@ -909,13 +914,14 @@ static void apply_note_visibility(void) {
     DWORD pid = 0;
     HWND fg;
     if (!g_wnd) return;
+    if (!g_wanted) { if (IsWindowVisible(g_wnd)) ShowWindow(g_wnd, SW_HIDE); return; }
+    if (!IsWindowVisible(g_wnd)) ShowWindow(g_wnd, SW_SHOW);
     fg = GetForegroundWindow();
     if (fg) GetWindowThreadProcessId(fg, &pid);
-    if (g_wanted && (S.topmost || pid == GetCurrentProcessId())) {
-        if (!IsWindowVisible(g_wnd)) ShowWindow(g_wnd, SW_SHOW);
-        apply_topmost();
-    } else if (IsWindowVisible(g_wnd)) {
-        ShowWindow(g_wnd, SW_HIDE);
+    if (S.topmost || pid == GetCurrentProcessId()) {
+        apply_topmost();                       /* keep above the game */
+    } else if (GetWindowLongPtrW(g_wnd, GWL_EXSTYLE) & 0x00000008L) {
+        SetWindowPos(g_wnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 }
 static void toggle_window(void) {
@@ -967,11 +973,11 @@ static void create_window(void) {
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hi;
     wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
-    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wc.hbrBackground = 0;
     wc.lpszClassName = L"NoteXWnd";
     RegisterClassExW(&wc);
 
-    g_wnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"NoteXWnd", L"NoteX 游戏记事本",
+    g_wnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | 0x02000000L /*WS_EX_COMPOSITED*/, L"NoteXWnd", L"NoteX 游戏记事本",
                             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX,
                             S.x, S.y, S.w, S.h, NULL, NULL, hi, NULL);
     if (!g_wnd) return;
@@ -1057,7 +1063,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 6; g_def.Version.Revision = 0;
+    g_def.Version.Major = 2; g_def.Version.Minor = 6; g_def.Version.Build = 0; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX - in-game notepad with channel-selectable chat send, selection-only font/color, opacity, reminder (SAPI voice + big center text).";
     g_def.Load = AddonLoad;

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 2.6.0 (2026-12-21)
+- The window no longer auto-hides when you switch to another app: it stays open until the X button or the toggle hotkey.
+- 置顶 unchecked: while GW2 is the foreground app the window is kept above the game; when another app comes to the front the window simply drops topmost (stays open, gets covered normally) and returns above the game when you come back.
+- Flicker with transparency: no background erase (WM_ERASEBKGND -> 1), WS_EX_COMPOSITED (double-buffered painting), SetLayeredWindowAttributes only when the alpha value actually changes.
+
 ## 2.5.6 (2026-12-21)
 - Flicker: when opacity is 100, WS_EX_LAYERED is removed (no layered blending over the game).
 
