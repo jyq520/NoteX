@@ -1028,13 +1028,13 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
     g_def.Version.Major = 2; g_def.Version.Minor = 5; g_def.Version.Build = 1; g_def.Version.Revision = 0;
-    g_def.Author = "jyqdaksdl";
+    g_def.Author = "jyq520";
     g_def.Description = "NoteX - in-game notepad with channel-selectable chat send, selection-only font/color, opacity, reminder (SAPI voice + big center text).";
     g_def.Load = AddonLoad;
     g_def.Unload = AddonUnload;
     g_def.Flags = AF_None;
     g_def.Provider = UP_GitHub;
-    g_def.UpdateLink = "https://github.com/jyqdaksdl/NoteX";
+    g_def.UpdateLink = "https://github.com/jyq520/NoteX";
     return &g_def;
 }
 
