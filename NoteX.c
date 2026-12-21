@@ -393,6 +393,7 @@ static HBITMAP g_dib = 0;
 static HDC g_memdc = 0;
 static void* g_dibbits = 0;
 static int g_dibw = 0, g_dibh = 0;
+static int g_re_y0 = 0;
 static void ensure_dib(int w, int h) {
     HDC scr; BITMAPINFO bi;
     if (g_dib && g_dibw == w && g_dibh == h) return;
@@ -568,7 +569,7 @@ static void v3_selection_tint(void) {
         q.x = -1; q.y = 0;
         SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&q, (LPARAM)li);
         if (q.x < 0) continue;
-        rc.top = r.top + 2 + q.y; rc.bottom = rc.top + lh;
+        rc.top = r.top + 2 + q.y - g_re_y0; rc.bottom = rc.top + lh;
         rc.left = r.left + 4 + (ln == ln1 ? p1.x : 0);
         rc.right = (ln == ln2) ? (r.left + 4 + p2.x) : (r.right - 4);
         if (rc.right > rc.left) v3_tint_rect(rc);
@@ -621,6 +622,9 @@ static void draw_richedit(HDC dc) {
         firstline = (int)SendMessageW(g_edit, EM_GETFIRSTVISIBLELINE, 0, 0);
         cpmin = (LONG)SendMessageW(g_edit, EM_LINEINDEX, (WPARAM)firstline, 0);
         if (cpmin < 0) cpmin = 0;
+        { PL_T p0; p0.x = -1; p0.y = 0;
+          SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&p0, (LPARAM)cpmin);
+          g_re_y0 = (p0.x >= 0) ? p0.y : 0; }
         memset(&fr, 0, sizeof(fr));
         fr.hdc = dc; fr.hdcTarget = dc;
         fr.rc.left = (r.left + 4) * 1440 / 96;
@@ -635,12 +639,17 @@ static void draw_richedit(HDC dc) {
         /* caret */
         if (GetFocus() == g_edit && ((GetTickCount() / 500) & 1) == 0) {
             CHARRANGE_T cr; PL_T pt; pt.x = -1; pt.y = -1;
+            int ch = 20; CHARFORMATW_T cf2;
             SendMessageW(g_edit, EM_EXGETSEL, 0, (LPARAM)&cr);
             SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&pt, (LPARAM)cr.cpMax);
+            ZeroMemory(&cf2, sizeof(cf2)); cf2.cbSize = sizeof(cf2);
+            SendMessageW(g_edit, 0x043A, 1, (LPARAM)&cf2);
+            if (cf2.yHeight > 0) { ch = (int)(cf2.yHeight / 15); if (ch < 10) ch = 10; }
             if (pt.x >= 0) {
-                HPEN p = CreatePen(0, 2, RGB(230, 230, 230)); HPEN op2 = SelectObject(dc, p);
-                MoveToEx(dc, r.left + 4 + pt.x, r.top + 2 + pt.y, 0);
-                LineTo(dc, r.left + 4 + pt.x, r.top + 2 + pt.y + 20);
+                int cy = r.top + 2 + pt.y - g_re_y0;
+                HPEN p = CreatePen(0, 1, RGB(240, 240, 240)); HPEN op2 = SelectObject(dc, p);
+                MoveToEx(dc, r.left + 4 + pt.x, cy, 0);
+                LineTo(dc, r.left + 4 + pt.x, cy + ch);
                 SelectObject(dc, op2); DeleteObject(p);
             }
         }
@@ -1712,7 +1721,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 3; g_def.Version.Minor = 9; g_def.Version.Build = 2; g_def.Version.Revision = 0;
+    g_def.Version.Major = 3; g_def.Version.Minor = 9; g_def.Version.Build = 3; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX 游戏记事本：频道可选发公屏(选中文本只发选中)、选中文字单独改字体/字号/颜色、透明度、定时提醒(中文语音朗读+屏幕大号文字)。";
     g_def.Load = AddonLoad;
