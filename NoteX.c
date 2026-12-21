@@ -442,7 +442,8 @@ static void draw_label(HWND h, HDC dc, COLORREF col) {
     if (!h || !IsWindowVisible(h)) return;
     ctl_rect(h, &r);
     GetWindowTextW(h, tx, 512);
-    f = ctl_font(h); if (f) of = (HFONT)SelectObject(dc, f);
+    f = ctl_font(h); if (!f) f = g_fontsmall;
+    if (f) of = (HFONT)SelectObject(dc, f);
     SetBkMode(dc, TRANSPARENT); SetTextColor(dc, col);
     DrawTextW(dc, tx, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     if (f) SelectObject(dc, of);
@@ -569,9 +570,9 @@ static void v3_selection_tint(void) {
         q.x = -1; q.y = 0;
         SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&q, (LPARAM)li);
         if (q.x < 0) continue;
-        rc.top = r.top + 2 + q.y - g_re_y0; rc.bottom = rc.top + lh;
-        rc.left = r.left + 4 + (ln == ln1 ? p1.x : 0);
-        rc.right = (ln == ln2) ? (r.left + 4 + p2.x) : (r.right - 4);
+        rc.top = r.top + q.y - g_re_y0; rc.bottom = rc.top + lh;
+        rc.left = r.left + (ln == ln1 ? p1.x : 0);
+        rc.right = (ln == ln2) ? (r.left + p2.x) : r.right;
         if (rc.right > rc.left) v3_tint_rect(rc);
     }
 }
@@ -587,6 +588,22 @@ static void v3_dark_fill_edit(void) {
         if ((p[i] | p[i+1] | p[i+2]) == 0) { p[i] = 36; p[i+1] = 30; p[i+2] = 28; }
     }
 }
+static int v3_line_height(void) {
+    PL_T a, b; int li;
+    if (!g_edit) return 20;
+    a.x = -1; a.y = 0; b.x = -1; b.y = 0;
+    SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&a, 0);
+    li = (int)SendMessageW(g_edit, EM_LINEINDEX, 1, 0);
+    if (li >= 0) {
+        SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&b, (LPARAM)li);
+        if (b.y > a.y) return b.y - a.y;
+    }
+    { CHARFORMATW_T cf; ZeroMemory(&cf, sizeof(cf)); cf.cbSize = sizeof(cf);
+      SendMessageW(g_edit, 0x043A, 1, (LPARAM)&cf);
+      if (cf.yHeight > 0) { int h = (int)(cf.yHeight / 15) + 4; if (h > 8) return h; } }
+    return 20;
+}
+
 static void draw_richedit(HDC dc) {
     RECT r; HFONT f, of; wchar_t* tx = 0;
     if (!g_edit || !IsWindowVisible(g_edit)) return;
@@ -627,14 +644,16 @@ static void draw_richedit(HDC dc) {
           g_re_y0 = (p0.x >= 0) ? p0.y : 0; }
         memset(&fr, 0, sizeof(fr));
         fr.hdc = dc; fr.hdcTarget = dc;
-        fr.rc.left = (r.left + 4) * 1440 / 96;
-        fr.rc.top = (r.top + 2) * 1440 / 96;
-        fr.rc.right = (r.right - 4) * 1440 / 96;
-        fr.rc.bottom = (r.bottom - 2) * 1440 / 96;
+        /* use the control's own client rect (in twips) so word-wrap matches its internal layout */
+        fr.rc.left = 0; fr.rc.top = 0;
+        fr.rc.right = (r.right - r.left) * 1440 / 96;
+        fr.rc.bottom = (r.bottom - r.top) * 1440 / 96;
         fr.rcPage = fr.rc;
         fr.chrg.cpMin = cpmin; fr.chrg.cpMax = -1;
+        SetViewportOrgEx(dc, r.left, r.top, 0);
         SendMessageW(g_edit, EM_FORMATRANGE, 1, (LPARAM)&fr);
         SendMessageW(g_edit, EM_FORMATRANGE, 0, 0);
+        SetViewportOrgEx(dc, 0, 0, 0);
         v3_selection_tint();
         /* caret */
         if (GetFocus() == g_edit && ((GetTickCount() / 500) & 1) == 0) {
@@ -646,10 +665,10 @@ static void draw_richedit(HDC dc) {
             SendMessageW(g_edit, 0x043A, 1, (LPARAM)&cf2);
             if (cf2.yHeight > 0) { ch = (int)(cf2.yHeight / 15); if (ch < 10) ch = 10; }
             if (pt.x >= 0) {
-                int cy = r.top + 2 + pt.y - g_re_y0;
+                int cy = r.top + pt.y - g_re_y0;
                 HPEN p = CreatePen(0, 1, RGB(240, 240, 240)); HPEN op2 = SelectObject(dc, p);
-                MoveToEx(dc, r.left + 4 + pt.x, cy, 0);
-                LineTo(dc, r.left + 4 + pt.x, cy + ch);
+                MoveToEx(dc, r.left + pt.x, cy, 0);
+                LineTo(dc, r.left + pt.x, cy + ch);
                 SelectObject(dc, op2); DeleteObject(p);
             }
         }
@@ -842,6 +861,7 @@ static void layout(void) {
     top = S.settings_open ? 162 : 68;
     MoveWindow(g_edit, 8, top, W - 16, H - top - 26, TRUE);
     if (GetDlgItem(g_wnd, IDC_WHINT)) MoveWindow(GetDlgItem(g_wnd, IDC_WHINT), 8, H - 22, W - 16, 20, TRUE);
+    if (g_edit) SendMessageW(g_edit, 0x00B7 /*EM_SCROLLCARET*/, 0, 0);
     RedrawWindow(g_wnd, 0, 0, 0x0001 /*RDW_INVALIDATE*/ | 0x0004 /*RDW_ERASE*/ | 0x0080 /*RDW_ALLCHILDREN*/ | 0x0100 /*RDW_UPDATENOW*/);
 }
 static void update_hint(const wchar_t* msg) {
@@ -1243,23 +1263,36 @@ static HWND v3_hit_child(int x, int y) {
     return 0;
 }
 static LONG v3_edit_cp(int x, int y) {
-    RECT r; PL_T pt; LONG cp;
+    RECT r; int lx, ly, ty, len, lo, hi;
     if (!g_edit) return 0;
     ctl_rect(g_edit, &r);
-    pt.x = x - r.left; pt.y = y - r.top;
-    cp = (LONG)SendMessageW(g_edit, EM_CHARFROMPOS, (WPARAM)&pt, 0);
-    if (cp < 0) cp = (LONG)SendMessageW(g_edit, EM_CHARFROMPOS, 0, MAKELPARAM(pt.x, pt.y));
-    if (cp < 0) cp = 0;
-    return cp;
+    lx = x - r.left - 4; ly = y - r.top - 2;
+    ty = ly + g_re_y0;                 /* EM_POSFROMCHAR coords include scroll */
+    len = GetWindowTextLengthW(g_edit);
+    lo = 0; hi = len;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2;
+        PL_T p; p.x = -1; p.y = 0;
+        SendMessageW(g_edit, EM_POSFROMCHAR, (WPARAM)&p, (LPARAM)mid);
+        if (p.x < 0) break;
+        if (p.y < ty || (p.y == ty && p.x < lx)) lo = mid + 1;
+        else hi = mid;
+    }
+    return (LONG)lo;
 }
 static void v3_editor_click(int x, int y) {
-    LONG cp = v3_edit_cp(x, y);
-    CHARRANGE_T cr;
-    cr.cpMin = cp; cr.cpMax = cp;
-    SendMessageW(g_edit, EM_EXSETSEL, 0, (LPARAM)&cr);
+    RECT r; int lx, ly;
+    if (!g_edit) return;
+    ctl_rect(g_edit, &r);
+    lx = x - r.left; ly = y - r.top;
     SetFocus(g_edit);
-    g_selAnchor = cp; g_selDrag = 1; SetCapture(g_wnd);
+    /* let the RichEdit do its own hit test (handles wrap + scroll correctly);
+       it captures the mouse on WM_LBUTTONDOWN, so drags arrive natively too */
+    SendMessageW(g_edit, 0x0201 /*WM_LBUTTONDOWN*/, 1 /*MK_LBUTTON*/, MAKELPARAM(lx, ly));
+    SendMessageW(g_edit, 0x0202 /*WM_LBUTTONUP*/, 0, MAKELPARAM(lx, ly));
+    g_selDrag = 0;
 }
+
 static void v3_child_click(int x, int y) {
     HWND c = v3_hit_child(x, y);
     wchar_t cls[32];
@@ -1303,8 +1336,15 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         if (g_resizing) {
             POINT cp; RECT wr;
             GetCursorPos(&cp); GetWindowRect(hWnd, &wr);
-            { int nw = cp.x - wr.left, nh = cp.y - wr.top;
+            { int nw = cp.x - wr.left, nh = cp.y - wr.top, lh, top, avail;
               if (nw < 360) nw = 360; if (nh < 220) nh = 220;
+              /* snap height so the text area fits whole lines */
+              lh = v3_line_height(); if (lh < 8) lh = 20;
+              top = S.settings_open ? 162 : 68;
+              avail = nh - top - 26;
+              if (avail < lh) avail = lh;
+              avail = (avail / lh) * lh;
+              nh = top + avail + 26;
               if (nw != wr.right - wr.left || nh != wr.bottom - wr.top)
                   SetWindowPos(hWnd, 0, 0, 0, nw, nh, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
             }
@@ -1335,7 +1375,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
     case WM_NOTEX_TOGGLE: toggle_window(); return 0;
     case WM_NOTEX_QUIT: save_notes(); save_settings(); DestroyWindow(hWnd); return 0;
     case WM_SIZE:
-            if (g_edit) layout();
+        if (g_edit) { layout(); render_frame(); }
         return 0;
     case WM_CTLCOLOREDIT: {
         HDC hdc = (HDC)wParam;
@@ -1530,6 +1570,17 @@ static void show_edit_menu(HWND hWnd) {
     else if (cmd == 5) { SetWindowTextW(hWnd, L""); }
 }
 static LRESULT CALLBACK EditSubProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if ((msg == 0x0102 /*WM_CHAR*/ || msg == 0x0302 /*WM_PASTE*/) && g_edit) {
+        CHARRANGE_T cr; PL_T pt; RECT rc;
+        SendMessageW(hWnd, EM_EXGETSEL, 0, (LPARAM)&cr);
+        pt.x = -1; pt.y = 0;
+        SendMessageW(hWnd, EM_POSFROMCHAR, (WPARAM)&pt, (LPARAM)cr.cpMax);
+        GetClientRect(hWnd, &rc);
+        if (pt.x < 0 || pt.y - g_re_y0 < 0 || pt.y - g_re_y0 > rc.bottom - 8) {
+            /* caret line is not actually drawn -> type/paste at the end of the text */
+            SendMessageW(hWnd, 0x00B1 /*EM_SETSEL*/, (WPARAM)-1, (LPARAM)-1);
+        }
+    }
     if (msg == WM_CONTEXTMENU) { show_edit_menu(hWnd); return 0; }
     if (msg == WM_RBUTTONUP) { show_edit_menu(hWnd); return 0; }
     return CallWindowProcW(g_oldEditProc, hWnd, msg, wParam, lParam);
@@ -1721,7 +1772,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 3; g_def.Version.Minor = 9; g_def.Version.Build = 3; g_def.Version.Revision = 0;
+    g_def.Version.Major = 1; g_def.Version.Minor = 0; g_def.Version.Build = 0; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX 游戏记事本：频道可选发公屏(选中文本只发选中)、选中文字单独改字体/字号/颜色、透明度、定时提醒(中文语音朗读+屏幕大号文字)。";
     g_def.Load = AddonLoad;

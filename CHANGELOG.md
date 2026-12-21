@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 1.0.0 (2026-12-21) — 正式版第一版
+- 全自绘界面（UpdateLayeredWindow 32 位位图）：透明背景 alpha=2（几乎全透明、不穿透）＋「深色」模式
+- 文字用 RichEdit 后端 + EM_FORMATRANGE 按控件自身客户区尺寸渲染（换行/坐标完全对齐）
+- 蓝色选区高亮、光标、B/I/U、颜色、字号、字体；拖标题栏移动；拖右下角按整行对齐缩放
+- 全局热键（默认 ALT+N，读取/实时同步 Nexus InputBinds.json）
+- 文字输入/粘贴前会校正不可见光标到文本末尾
 ## 3.9.3 (2026-12-21)
 - Fix caret/selection misalignment after the text area scrolls: EM_POSFROMCHAR coordinates are relative to the control's scrolled view; subtract the first-visible-line y offset before drawing.
 - Caret height now follows the character format height (1px wide).
