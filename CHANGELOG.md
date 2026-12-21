@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## 3.9.2 (2026-12-21)
+- Fix: global hotkey was registered in AddonLoad before the UI window existed (g_wnd == NULL); RegisterHotKey then bound to the wrong thread so WM_HOTKEY never reached the addon. After each restart the shortcut looked dead until re-set in Nexus.
+- setup_global_hotkey() now runs on the UI thread after the window is created (with a g_wnd guard), and logs the registered combo.
 ## 3.9.1 (2026-12-21)
 - Full self-drawn UI (UpdateLayeredWindow 32-bit DIB): background alpha=2 (nearly invisible, still clickable), content alpha=255.
 - Transparent background; optional 深色 mode (checkbox) fills dark background incl. text area.

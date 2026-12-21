@@ -1624,6 +1624,7 @@ static void create_window(void) {
     SetTimer(g_wnd, 1, 1000, 0);
     SetTimer(g_wnd, 4, 100, 0);
     render_frame();
+    setup_global_hotkey();
     SetTimer(g_wnd, 3, 500, 0);
     g_lastRemind = GetTickCount64();
 }
@@ -1638,6 +1639,7 @@ static DWORD WINAPI ui_thread_proc(LPVOID p) {
 
 static void setup_global_hotkey(void) {
     wchar_t path[700];
+    if (!g_wnd) return; /* RegisterHotKey(NULL,..) would post to the wrong thread */
     char* buf = 0; int len = 0;
     char* p; char *b, *e; int alt = 0, ctrl = 0, shift = 0, code = 0, vk; UINT mods = 0;
     if (!g_gameDir[0]) return;
@@ -1662,8 +1664,9 @@ static void setup_global_hotkey(void) {
     if (g_hkMods == (mods | 0x4000) && g_hkVk == (UINT)vk) return;
     if (g_hkMods || g_hkVk) UnregisterHotKey(g_wnd, 1);
     g_hkMods = mods | 0x4000; g_hkVk = (UINT)vk;
-    if (RegisterHotKey(g_wnd, 1, g_hkMods, g_hkVk))
-        nlog("global hotkey registered");
+    if (RegisterHotKey(g_wnd, 1, g_hkMods, g_hkVk)) {
+        char lb[64]; wsprintfA(lb, "global hotkey registered mods=0x%X vk=0x%X", (unsigned)g_hkMods, (unsigned)g_hkVk); nlog(lb);
+    }
     else
         nlog("global hotkey register failed");
 }
@@ -1709,7 +1712,7 @@ __declspec(dllexport) AddonDefinition_t* GetAddonDef(void) {
     g_def.Signature = 0x4E6F7445;
     g_def.APIVersion = NEXUS_API_VERSION;
     g_def.Name = "NoteX";
-    g_def.Version.Major = 3; g_def.Version.Minor = 9; g_def.Version.Build = 1; g_def.Version.Revision = 0;
+    g_def.Version.Major = 3; g_def.Version.Minor = 9; g_def.Version.Build = 2; g_def.Version.Revision = 0;
     g_def.Author = "jyq520";
     g_def.Description = "NoteX 游戏记事本：频道可选发公屏(选中文本只发选中)、选中文字单独改字体/字号/颜色、透明度、定时提醒(中文语音朗读+屏幕大号文字)。";
     g_def.Load = AddonLoad;
@@ -1739,7 +1742,7 @@ __declspec(dllexport) void AddonLoad(AddonAPI_t* aApi) {
     g_uiThread = CreateThread(0, 0, ui_thread_proc, 0, 0, &g_uiTid);
     if (aApi && aApi->InputBinds_RegisterWithString)
         aApi->InputBinds_RegisterWithString("NOTEX_TOGGLE", keybind_handler, "ALT+N");
-    setup_global_hotkey();
+    /* setup_global_hotkey() is called on the UI thread once the window exists */
     if (aApi && aApi->Log) aApi->Log(LOGL_INFO, "NoteX", "NoteX loaded (ui thread started)");
 }
 
